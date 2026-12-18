@@ -1,116 +1,55 @@
-"""Batch reproject shapefiles using GeoPandas.
+# Batch reproject shapefiles using GeoPandas
+# This script reads every shapefile in an input folder and saves
+# a reprojected copy in an output folder.
 
-Example:
-    python opensource/batch_reproject.py --input-dir ./input \
-        --output-dir ./output --target-epsg 4326
-
-Requires the packages listed in requirements.txt.
-"""
-
-from __future__ import annotations
-
-import argparse
-import logging
-from pathlib import Path
-
+import os
+import glob
 import geopandas as gpd
 
-
-def configure_logging() -> None:
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s | %(levelname)s | %(message)s",
-    )
+# 1. Set your folder paths and target coordinate system here.
+input_folder = r"C:\GIS\Input"
+output_folder = r"C:\GIS\Output"
+target_epsg = 4326  # Example: WGS 84
 
 
-def reproject_shapefiles(
-    input_dir: Path,
-    output_dir: Path,
-    target_epsg: int,
-) -> tuple[int, int]:
-    """Reproject every .shp file in input_dir to target_epsg.
+# 2. Create the output folder if it does not already exist.
+if not os.path.exists(output_folder):
+    os.makedirs(output_folder)
 
-    Returns:
-        A tuple of (successful_count, skipped_or_failed_count).
-    """
-    if not input_dir.is_dir():
-        raise NotADirectoryError(f"Input directory does not exist: {input_dir}")
-    if target_epsg <= 0:
-        raise ValueError("target_epsg must be a positive EPSG code")
+# 3. Find all shapefiles in the input folder.
+shapefiles = glob.glob(os.path.join(input_folder, "*.shp"))
 
-    output_dir.mkdir(parents=True, exist_ok=True)
-    shapefiles = sorted(input_dir.glob("*.shp"))
+if not shapefiles:
+    print("No shapefiles found. Check the input folder path.")
 
-    if not shapefiles:
-        logging.warning("No shapefiles found in %s", input_dir)
-        return 0, 0
-
-    success_count = 0
-    issue_count = 0
-
-    for source_path in shapefiles:
-        output_path = output_dir / source_path.name
-        try:
-            layer = gpd.read_file(source_path)
-
-            if layer.empty:
-                logging.warning("Skipping empty dataset: %s", source_path.name)
-                issue_count += 1
-                continue
-
-            if layer.crs is None:
-                logging.warning(
-                    "Skipping dataset with undefined source CRS: %s",
-                    source_path.name,
-                )
-                issue_count += 1
-                continue
-
-            projected = layer.to_crs(epsg=target_epsg)
-            projected.to_file(output_path, driver="ESRI Shapefile")
-
-            logging.info(
-                "Reprojected %s from %s to EPSG:%s",
-                source_path.name,
-                layer.crs,
-                target_epsg,
-            )
-            success_count += 1
-
-        except Exception:
-            logging.exception("Failed to process %s", source_path.name)
-            issue_count += 1
-
-    return success_count, issue_count
-
-
-def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description="Batch reproject shapefiles with GeoPandas."
-    )
-    parser.add_argument("--input-dir", type=Path, required=True)
-    parser.add_argument("--output-dir", type=Path, required=True)
-    parser.add_argument("--target-epsg", type=int, required=True)
-    return parser.parse_args()
-
-
-def main() -> int:
-    configure_logging()
-    args = parse_args()
-
+# 4. Process each shapefile one by one.
+for shapefile in shapefiles:
     try:
-        succeeded, issues = reproject_shapefiles(
-            args.input_dir,
-            args.output_dir,
-            args.target_epsg,
-        )
-    except (NotADirectoryError, ValueError) as error:
-        logging.error("%s", error)
-        return 2
+        print("Processing:", os.path.basename(shapefile))
 
-    logging.info("Finished. Successful: %s | Skipped/failed: %s", succeeded, issues)
-    return 0 if issues == 0 else 1
+        # Read the shapefile.
+        data = gpd.read_file(shapefile)
 
+        # Check whether the shapefile has a coordinate system.
+        if data.crs is None:
+            print("Skipped: coordinate system is not defined.")
+            continue
 
-if __name__ == "__main__":
-    raise SystemExit(main())
+        # Convert the data to the target coordinate system.
+        reprojected_data = data.to_crs(epsg=target_epsg)
+
+        # Keep the original file name in the output folder.
+        output_name = os.path.basename(shapefile)
+        output_path = os.path.join(output_folder, output_name)
+
+        # Save the reprojected shapefile.
+        reprojected_data.to_file(output_path)
+
+        print("Completed:", output_path)
+
+    except Exception as error:
+        # Show the error and continue with the next shapefile.
+        print("Error processing", shapefile)
+        print(error)
+
+print("Batch reprojection finished.")
