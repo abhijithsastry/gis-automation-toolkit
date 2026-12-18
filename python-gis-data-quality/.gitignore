@@ -1,0 +1,20 @@
+# Do not commit sample GIS data or generated outputs
+data/*
+!data/README.md
+
+output/*
+!output/.gitkeep
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# GIS files and generated reports
+*.shp
+*.shx
+*.dbf
+*.prj
+*.cpg
+*.gpkg
+*.geojson
+*.csv
