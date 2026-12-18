@@ -1,40 +1,42 @@
 # GIS Automation Toolkit
 
-A dual-edition GIS automation toolkit demonstrating equivalent geoprocessing workflows with **ArcPy** and **open-source Python geospatial libraries**.
+A beginner-friendly, dual-edition GIS automation toolkit demonstrating common geoprocessing tasks with **ArcPy** and **open-source Python geospatial libraries**.
 
-The goal is to build practical, documented, repeatable GIS utilities and compare implementation approaches across the Esri and open-source ecosystems.
+The scripts are intentionally written in a straightforward style with editable settings, simple loops and comments explaining each step. The aim is to keep the code understandable and easy to explain—not to use advanced Python patterns unnecessarily.
 
 ## Project status
 
-**Early development.** The repository currently contains the project foundation and the first batch-reprojection examples. Features will be marked complete only after implementation, testing and documentation.
+**Early development.** The first workflow is batch shapefile reprojection. Run the scripts with your own test data before relying on them for production work.
 
 ## Editions
 
-| Edition | Main libraries | Intended environment |
+| Edition | Main library | Environment |
 |---|---|---|
-| ArcPy | ArcPy, ArcGIS Pro | Python environment installed with ArcGIS Pro |
-| Open source | GeoPandas, Shapely, PyProj, GDAL | Standard Python environment |
-
-## Repository structure
-
-```text
-gis-automation-toolkit/
-├── arcpy/
-│   └── batch_reproject.py
-├── opensource/
-│   └── batch_reproject.py
-├── tests/
-├── sample_data/
-├── docs/
-├── requirements.txt
-└── README.md
-```
+| ArcPy | ArcPy | Python environment installed with ArcGIS Pro |
+| Open source | GeoPandas | Standard Python environment with requirements installed |
 
 ## First workflow: batch reproject shapefiles
 
-Both scripts accept an input folder, output folder and target EPSG code. They process shapefiles in the input folder, skip files without a defined source coordinate reference system, write outputs using the target CRS and report processing results.
+Both scripts:
+1. Read all shapefiles from an input folder.
+2. Check whether the source coordinate system is defined.
+3. Reproject each shapefile to the selected EPSG code.
+4. Save the result in an output folder.
+5. Print progress and any errors.
 
-### Open-source edition
+### Step 1: Set your folders
+
+Open the script and change these three settings near the top:
+
+```python
+input_folder = r"C:\GIS\Input"
+output_folder = r"C:\GIS\Output"
+target_epsg = 4326
+```
+
+Use folders that exist on your computer for the input and output. The script creates the output folder if needed.
+
+### Step 2: Run the open-source edition
 
 Install dependencies:
 
@@ -45,40 +47,29 @@ python -m pip install -r requirements.txt
 Run:
 
 ```bash
-python opensource/batch_reproject.py --input-dir ./sample_data/input --output-dir ./sample_data/output --target-epsg 4326
+python opensource/batch_reproject.py
 ```
 
-### ArcPy edition
+### Step 3: Run the ArcPy edition
 
-Run the script with the Python environment configured for ArcGIS Pro:
-
-```bash
-python arcpy/batch_reproject.py --input-dir ./sample_data/input --output-dir ./sample_data/output --target-epsg 4326
-```
-
-The ArcPy script must be executed in an environment where ArcPy is available. ArcPy is not installed through the open-source requirements file.
+Open and run `arcpy/batch_reproject.py` using the Python environment configured for ArcGIS Pro. ArcPy is not installed through the open-source requirements file.
 
 ## Planned capabilities
 
-- [x] Initial batch shapefile reprojection examples
+- [x] Initial batch shapefile reprojection scripts
 - [ ] Batch vector data preparation and export
 - [ ] Attribute field creation and calculation
 - [ ] Geometry validation and repair reporting
 - [ ] Spatial joins and buffer generation
-- [ ] Logging, error handling and automated tests
+- [ ] Basic logging and automated tests
 - [ ] Documentation and example outputs
 
-## Data and confidentiality
+## Important notes
 
-Use synthetic or openly licensed sample datasets only. Do not commit employer, customer, proprietary, licensed or otherwise confidential datasets, credentials, connection strings or internal workflows.
-
-## Development principles
-
-- Keep equivalent workflows consistent across both editions.
-- Validate inputs and report failures clearly.
-- Document dependencies and execution environments.
-- Avoid claiming performance or correctness until measured and tested.
-- Keep sample data small and reproducible.
+- The source shapefile must have a defined coordinate system. These starter scripts skip files with an unknown CRS.
+- EPSG:4326 is only an example. Choose the target coordinate system appropriate for your data and analysis.
+- These scripts use a simple reprojection workflow. They do not select a geographic transformation for datums that require one; check the results and transformation requirements for your data.
+- Use synthetic or openly licensed sample datasets only. Do not commit employer, customer, proprietary, licensed or confidential datasets.
 
 ## Author
 
